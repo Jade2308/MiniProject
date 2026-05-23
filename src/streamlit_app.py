@@ -1,5 +1,6 @@
-﻿import os
+import os
 import re
+import sys
 
 # Avoid OpenMP runtime conflicts on Windows when importing torch/sklearn together.
 os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
@@ -7,11 +8,12 @@ os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 import streamlit as st
 import torch
 
-from dataset import load_data, process_data
-import recs
+from src import model as src_model
+from src import recs
+from src.dataset import load_data, process_data
 
 
-EXPORT_DIR = os.path.join("exports", "comparison_ml100k_vs_ml1m")
+RESULTS_DIR = os.path.join("results", "ml100k_vs_ml1m")
 
 
 def normalize_title(title: str) -> str:
@@ -30,11 +32,11 @@ def load_movies_for_demo():
 
 
 @st.cache_data
-def load_export_images(export_dir: str = EXPORT_DIR):
+def load_result_images(result_dir: str = RESULTS_DIR):
     images = []
-    if os.path.exists(export_dir):
-        for name in sorted(os.listdir(export_dir)):
-            path = os.path.join(export_dir, name)
+    if os.path.exists(result_dir):
+        for name in sorted(os.listdir(result_dir)):
+            path = os.path.join(result_dir, name)
             if os.path.isfile(path) and name.lower().endswith((".png", ".jpg", ".jpeg", ".webp")):
                 images.append(path)
     return images
@@ -63,12 +65,14 @@ def load_content_based_assets():
 
 
 def load_trained_model(cache_file="training_cache.pt"):
+    # Backward compatibility for checkpoints created before `model.py` moved to `src/`.
+    sys.modules.setdefault("model", src_model)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     if not os.path.exists(cache_file):
         return None
 
     try:
-        cache = torch.load(cache_file, map_location=device)
+        cache = torch.load(cache_file, map_location=device, weights_only=False)
     except Exception:
         return None
 
@@ -208,18 +212,18 @@ def render_recommendation_demo(movies_df, movie2idx, idx2movie):
     render_history(st.session_state.history)
 
 
-def render_export_assets():
+def render_result_assets():
     st.header("📊 Hình ảnh so sánh")
-    st.caption("Tất cả ảnh trong `exports/comparison_ml100k_vs_ml1m` được hiển thị ngay trên trang này.")
+    st.caption("Tất cả ảnh trong `results/ml100k_vs_ml1m` được hiển thị ngay trên trang này.")
 
-    images = sort_images_for_presentation(load_export_images())
+    images = sort_images_for_presentation(load_result_images())
     if images:
         for image_path in images:
             title = os.path.splitext(os.path.basename(image_path))[0].replace("_", " ").title()
             st.subheader(title)
             st.image(image_path, use_container_width=True)
     else:
-        st.info("Không tìm thấy file ảnh trong thư mục exports.")
+        st.info("Không tìm thấy file ảnh trong thư mục results.")
 
 
 def main():
@@ -245,7 +249,7 @@ def main():
         )
 
     st.divider()
-    render_export_assets()
+    render_result_assets()
 
 
 if __name__ == "__main__":

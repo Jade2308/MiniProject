@@ -1,7 +1,7 @@
 import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader
-from dataset import collate_fn
+from src.dataset import collate_fn
 
 def train_with_oom_fallback(create_model_fn, train_dataset, val_dataset, 
                             optimizer_name='adam', lr=1e-3, num_epochs=10, 

@@ -1,19 +1,27 @@
 import os
+import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import pandas as pd
 import torch
+from src import model as src_model
 
 
-ROOT = Path(__file__).resolve().parent
-OUT_DIR = ROOT / "exports" / "comparison_ml100k_vs_ml1m"
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+OUT_DIR = PROJECT_ROOT / "results" / "ml100k_vs_ml1m"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def register_legacy_aliases():
+    # Checkpoints were serialized with `model.SequenceRecommender` before code moved into `src/`.
+    sys.modules.setdefault("model", src_model)
 
 
 def load_cache(cache_path: Path):
     if not cache_path.exists():
         raise FileNotFoundError(f"Missing cache file: {cache_path}")
+    register_legacy_aliases()
     # Prefer loading weights-only to avoid executing arbitrary pickled objects
     try:
         return torch.load(cache_path, map_location="cpu", weights_only=True)
@@ -25,7 +33,7 @@ def load_cache(cache_path: Path):
             "torch.load does not support weights_only on this PyTorch. Falling back to previous behavior.",
             FutureWarning,
         )
-        return torch.load(cache_path, map_location="cpu")
+        return torch.load(cache_path, map_location="cpu", weights_only=False)
     except Exception as e:
         # Weights-only load can fail if the checkpoint includes non-weight objects
         import warnings
@@ -35,7 +43,7 @@ def load_cache(cache_path: Path):
             "Only do this for trusted files as it may execute arbitrary code.",
             UserWarning,
         )
-        return torch.load(cache_path, map_location="cpu")
+        return torch.load(cache_path, map_location="cpu", weights_only=False)
 
 
 def canonical_exp_name(res: dict, fallback_name: str):
@@ -90,8 +98,8 @@ def grouped_bar(ax, categories, left_vals, right_vals, left_label, right_label, 
 
 
 def main():
-    cache_1m = load_cache(ROOT / "training_cache.pt")
-    cache_100k = load_cache(ROOT / "training_cache_ml100k.pt")
+    cache_1m = load_cache(PROJECT_ROOT / "training_cache.pt")
+    cache_100k = load_cache(PROJECT_ROOT / "training_cache_ml100k.pt")
 
     arch_1m = build_arch_df(cache_1m, "ML-1M")
     arch_100k = build_arch_df(cache_100k, "ML-100K")
