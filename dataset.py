@@ -7,16 +7,81 @@ import torch
 from torch.utils.data import Dataset, DataLoader
 from torch.nn.utils.rnn import pad_sequence
 
-def download_and_extract_movielens(data_dir='data'):
+def _detect_movielens_dataset(data_dir):
+    ml25_path = os.path.join(data_dir, 'ml-25m')
+    ml1m_path = os.path.join(data_dir, 'ml-1m')
+    ml100k_path = os.path.join(data_dir, 'ml-100k')
+
+    if os.path.exists(os.path.join(ml25_path, 'ratings.csv')) and os.path.exists(os.path.join(ml25_path, 'movies.csv')):
+        return 'ml-25m', ml25_path
+
+    if os.path.exists(os.path.join(ml100k_path, 'ratings.csv')) and os.path.exists(os.path.join(ml100k_path, 'movies.csv')):
+        return 'ml-100k', ml100k_path
+
+    if os.path.exists(os.path.join(ml1m_path, 'ratings.dat')) and os.path.exists(os.path.join(ml1m_path, 'movies.dat')):
+        return 'ml-1m', ml1m_path
+
+    return None, None
+
+def _resolve_dataset_path(data_dir, dataset):
+    dataset = (dataset or 'ml-1m').lower()
+
+    if dataset == 'ml-1m':
+        direct_path = data_dir
+        nested_path = os.path.join(data_dir, 'ml-1m')
+
+        if os.path.exists(os.path.join(direct_path, 'ratings.dat')) and os.path.exists(os.path.join(direct_path, 'movies.dat')):
+            return direct_path
+        if os.path.exists(os.path.join(nested_path, 'ratings.dat')) and os.path.exists(os.path.join(nested_path, 'movies.dat')):
+            return nested_path
+
+    if dataset == 'ml-25m':
+        direct_path = data_dir
+        nested_path = os.path.join(data_dir, 'ml-25m')
+
+        if os.path.exists(os.path.join(direct_path, 'ratings.csv')) and os.path.exists(os.path.join(direct_path, 'movies.csv')):
+            return direct_path
+        if os.path.exists(os.path.join(nested_path, 'ratings.csv')) and os.path.exists(os.path.join(nested_path, 'movies.csv')):
+            return nested_path
+
+    if dataset == 'ml-100k':
+        direct_path = data_dir
+        nested_path = os.path.join(data_dir, 'ml-100k')
+        legacy_path = os.path.join(data_dir, 'ml-latest-small')
+
+        if os.path.exists(os.path.join(direct_path, 'ratings.csv')) and os.path.exists(os.path.join(direct_path, 'movies.csv')):
+            return direct_path
+        if os.path.exists(os.path.join(nested_path, 'ratings.csv')) and os.path.exists(os.path.join(nested_path, 'movies.csv')):
+            return nested_path
+        if os.path.exists(os.path.join(legacy_path, 'ratings.csv')) and os.path.exists(os.path.join(legacy_path, 'movies.csv')):
+            return legacy_path
+
+    return None
+
+def download_and_extract_movielens(data_dir='data', dataset='ml-1m'):
     if not os.path.exists(data_dir):
         os.makedirs(data_dir)
         
-    zip_path = os.path.join(data_dir, 'ml-1m.zip')
-    extract_path = os.path.join(data_dir, 'ml-1m')
+    dataset = (dataset or 'ml-1m').lower()
+    if dataset in ('ml-100k', 'ml-latest-small', 'latest-small', '100k'):
+        dataset = 'ml-100k'
+
+    if dataset not in ('ml-1m', 'ml-25m', 'ml-100k'):
+        raise ValueError("dataset must be 'ml-1m', 'ml-25m', or 'ml-100k'")
+
+    if dataset == 'ml-100k':
+        zip_name = 'ml-latest-small.zip'
+        extract_name = 'ml-latest-small'
+    else:
+        zip_name = f'{dataset}.zip'
+        extract_name = dataset
+
+    zip_path = os.path.join(data_dir, zip_name)
+    extract_path = os.path.join(data_dir, extract_name)
     
     if not os.path.exists(extract_path):
-        url = 'http://files.grouplens.org/datasets/movielens/ml-1m.zip'
-        print(f"Downloading Movielens 1M from {url}...")
+        url = f'https://files.grouplens.org/datasets/movielens/{zip_name}'
+        print(f"Downloading Movielens {dataset.upper()} from {url}...")
         urllib.request.urlretrieve(url, zip_path)
         print("Extracting...")
         with zipfile.ZipFile(zip_path, 'r') as zip_ref:
@@ -25,30 +90,109 @@ def download_and_extract_movielens(data_dir='data'):
     
     return extract_path
 
-def load_data(data_dir='data'):
-    extract_path = download_and_extract_movielens(data_dir)
-    
-    ratings_file = os.path.join(extract_path, 'ratings.dat')
-    movies_file = os.path.join(extract_path, 'movies.dat')
-    
-    # ML-1M dat files are :: separated
-    ratings_df = pd.read_csv(ratings_file, sep='::', engine='python', 
-                             names=['user_id', 'movie_id', 'rating', 'timestamp'],
-                             encoding='latin-1')
-                             
-    movies_df = pd.read_csv(movies_file, sep='::', engine='python',
-                            names=['movie_id', 'title', 'genres'],
-                            encoding='latin-1')
-                            
+def load_data(data_dir='data', dataset='ml-1m'):
+    dataset = (dataset or 'ml-1m').lower()
+
+    if dataset in ('ml-100k', 'ml-latest-small', 'latest-small', '100k'):
+        dataset = 'ml-100k'
+
+    resolved_path = _resolve_dataset_path(data_dir, dataset)
+
+    if dataset == 'auto':
+        detected_dataset, extract_path = _detect_movielens_dataset(data_dir)
+        if detected_dataset is None:
+            raise FileNotFoundError(
+                f"No MovieLens dataset found in {data_dir}. Expected either data/ml-1m/, data/ml-25m/, or data/ml-100k/."
+            )
+        dataset = detected_dataset
+        resolved_path = _resolve_dataset_path(data_dir, dataset)
+    else:
+        if resolved_path is None:
+            extract_path = download_and_extract_movielens(data_dir, dataset=dataset)
+            resolved_path = _resolve_dataset_path(extract_path, dataset)
+
+    if resolved_path is None:
+        raise FileNotFoundError(
+            f"Could not find expected files for {dataset} in {data_dir}."
+        )
+    extract_path = resolved_path
+
+    if dataset == 'ml-1m':
+        ratings_file = os.path.join(extract_path, 'ratings.dat')
+        movies_file = os.path.join(extract_path, 'movies.dat')
+
+        ratings_df = pd.read_csv(
+            ratings_file,
+            sep='::',
+            engine='python',
+            names=['user_id', 'movie_id', 'rating', 'timestamp'],
+            encoding='latin-1'
+        )
+
+        movies_df = pd.read_csv(
+            movies_file,
+            sep='::',
+            engine='python',
+            names=['movie_id', 'title', 'genres'],
+            encoding='latin-1'
+        )
+    elif dataset == 'ml-100k':
+        ratings_file = os.path.join(extract_path, 'ratings.csv')
+        movies_file = os.path.join(extract_path, 'movies.csv')
+
+        ratings_df = pd.read_csv(ratings_file)
+        if 'userId' in ratings_df.columns and 'movieId' in ratings_df.columns:
+            ratings_df = ratings_df.rename(columns={'userId': 'user_id', 'movieId': 'movie_id'})
+        elif 'user_id' not in ratings_df.columns or 'movie_id' not in ratings_df.columns:
+            raise ValueError('ratings.csv for ml-100k must include userId/movieId or user_id/movie_id columns')
+
+        if 'rating' not in ratings_df.columns:
+            ratings_df['rating'] = np.nan
+
+        movies_df = pd.read_csv(movies_file)
+        if 'movieId' in movies_df.columns:
+            movies_df = movies_df.rename(columns={'movieId': 'movie_id'})
+    elif dataset == 'ml-25m':
+        ratings_file = os.path.join(extract_path, 'ratings.csv')
+        movies_file = os.path.join(extract_path, 'movies.csv')
+
+        ratings_df = pd.read_csv(
+            ratings_file,
+            usecols=['userId', 'movieId', 'timestamp']
+        ).rename(columns={'userId': 'user_id', 'movieId': 'movie_id'})
+        ratings_df['rating'] = np.nan
+
+        movies_df = pd.read_csv(movies_file)
+        movies_df = movies_df.rename(columns={'movieId': 'movie_id'})
+    else:
+        raise ValueError("dataset must be 'ml-1m', 'ml-25m', or 'auto'")
+
     return ratings_df, movies_df
 
-def process_data(ratings_df, max_seq_len=50):
+def process_data(ratings_df, max_seq_len=50, max_users=None):
+    """
+    Process ratings into train/val/test sequences.
+    For large datasets (ML-25M), subsample users to avoid OOM.
+    
+    Args:
+        ratings_df: DataFrame with columns [user_id, movie_id, timestamp]
+        max_seq_len: Maximum sequence length (recommend 20 for ML-25M)
+        max_users: If set, subsample to this many users (None = use all)
+    """
+    # Subsample users if dataset is too large
+    unique_users = ratings_df['user_id'].unique()
+    if max_users is not None and len(unique_users) > max_users:
+        print(f"⚠️  Subsampling from {len(unique_users)} to {max_users} users to avoid OOM...")
+        sampled_users = np.random.choice(unique_users, size=max_users, replace=False)
+        ratings_df = ratings_df[ratings_df['user_id'].isin(sampled_users)].copy()
+        unique_users = ratings_df['user_id'].unique()
+        print(f"✅ After filtering: {len(unique_users)} users, {len(ratings_df)} ratings")
+    
     # Remap movie IDs to 1..M (0 is reserved for padding)
     unique_movies = ratings_df['movie_id'].unique()
     movie2idx = {mid: idx + 1 for idx, mid in enumerate(unique_movies)}
     
     # Remap user IDs to 0..U-1
-    unique_users = ratings_df['user_id'].unique()
     user2idx = {uid: idx for idx, uid in enumerate(unique_users)}
     
     ratings_df['movie_idx'] = ratings_df['movie_id'].map(movie2idx)
@@ -68,8 +212,6 @@ def process_data(ratings_df, max_seq_len=50):
             
         train_end = int(n_inter * 0.8)
         val_end = int(n_inter * 0.9)
-        
-        # ML-1M has min 20 ratings per user, so train_end >= 16, val_end >= 18
         
         train_movies = movies[:train_end]
         val_movies = movies[train_end:val_end]
@@ -121,8 +263,8 @@ def collate_fn(batch):
     
     return torch.stack(user_ids), padded_sequences, sequence_lengths, torch.stack(targets)
 
-def get_dataloaders(batch_size=256, max_seq_len=50, data_dir='data'):
-    ratings_df, movies_df = load_data(data_dir=data_dir)
+def get_dataloaders(batch_size=256, max_seq_len=50, data_dir='data', dataset='ml-1m'):
+    ratings_df, movies_df = load_data(data_dir=data_dir, dataset=dataset)
     train_data, val_data, test_data, movie2idx, user2idx = process_data(ratings_df, max_seq_len=max_seq_len)
     
     train_dataset = MovieSequenceDataset(train_data)
