@@ -1,11 +1,18 @@
+# Virtual environments
 .venv/
+venv/
+env/
+
+# Python cache/artifacts
 __pycache__/
 *.py[cod]
-*.pyo
-*.pyd
+
+# Jupyter
 .ipynb_checkpoints/
+
+# OS files
 .DS_Store
 Thumbs.db
 
-# Generated artifacts
-training_cache*.pt
+# Generated training caches
+artifacts/cache/*.pt

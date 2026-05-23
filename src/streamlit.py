@@ -8,12 +8,12 @@ os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 import streamlit as st
 import torch
 
-from src import model as src_model
-from src import recs
+import src.model as src_model
+import src.recs as recs
 from src.dataset import load_data, process_data
 
 
-RESULTS_DIR = os.path.join("results", "ml100k_vs_ml1m")
+RESULTS_DIR = os.path.join("artifacts", "ml100k_vs_ml1m")
 
 
 def normalize_title(title: str) -> str:
@@ -64,7 +64,7 @@ def load_content_based_assets():
     return movies_df, ratings_df, sim, id_to_idx
 
 
-def load_trained_model(cache_file="training_cache.pt"):
+def load_trained_model(cache_file=os.path.join("artifacts", "cache", "training_cache.pt")):
     # Backward compatibility for checkpoints created before `model.py` moved to `src/`.
     sys.modules.setdefault("model", src_model)
     device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -182,7 +182,7 @@ def render_recommendation_demo(movies_df, movie2idx, idx2movie):
         st.session_state.history = []
 
     recs_movies, _, sim, id_to_idx = load_content_based_assets()
-    trained_model = load_trained_model("training_cache.pt")
+    trained_model = load_trained_model()
 
     if predict_clicked:
         if not st.session_state.history:
@@ -214,7 +214,7 @@ def render_recommendation_demo(movies_df, movie2idx, idx2movie):
 
 def render_result_assets():
     st.header("📊 Hình ảnh so sánh")
-    st.caption("Tất cả ảnh trong `results/ml100k_vs_ml1m` được hiển thị ngay trên trang này.")
+    st.caption("All images in `artifacts/ml100k_vs_ml1m` are shown on this page.")
 
     images = sort_images_for_presentation(load_result_images())
     if images:
@@ -223,7 +223,7 @@ def render_result_assets():
             st.subheader(title)
             st.image(image_path, use_container_width=True)
     else:
-        st.info("Không tìm thấy file ảnh trong thư mục results.")
+        st.info("No images found in the artifacts folder.")
 
 
 def main():
@@ -243,7 +243,7 @@ def main():
         st.markdown(
             """
             - Demo dùng ML-1M như trong notebook.
-            - Có sequence model nếu `training_cache.pt` tồn tại.
+            - Sequence model is loaded when `artifacts/cache/training_cache.pt` exists.
             - Nếu không, app tự fallback sang content-based theo genres.
             """
         )

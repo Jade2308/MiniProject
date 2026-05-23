@@ -5,11 +5,11 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import pandas as pd
 import torch
-from src import model as src_model
+import src.model as src_model
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-OUT_DIR = PROJECT_ROOT / "results" / "ml100k_vs_ml1m"
+OUT_DIR = PROJECT_ROOT / "artifacts" / "ml100k_vs_ml1m"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
@@ -98,8 +98,8 @@ def grouped_bar(ax, categories, left_vals, right_vals, left_label, right_label, 
 
 
 def main():
-    cache_1m = load_cache(PROJECT_ROOT / "training_cache.pt")
-    cache_100k = load_cache(PROJECT_ROOT / "training_cache_ml100k.pt")
+    cache_1m = load_cache(PROJECT_ROOT / "artifacts" / "cache" / "training_cache.pt")
+    cache_100k = load_cache(PROJECT_ROOT / "artifacts" / "cache" / "training_cache_ml100k.pt")
 
     arch_1m = build_arch_df(cache_1m, "ML-1M")
     arch_100k = build_arch_df(cache_100k, "ML-100K")

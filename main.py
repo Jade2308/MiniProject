@@ -4,7 +4,7 @@ from pathlib import Path
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
-STREAMLIT_APP = PROJECT_ROOT / "src" / "streamlit_app.py"
+STREAMLIT_APP = PROJECT_ROOT / "src" / "streamlit.py"
 
 
 def run_command(cmd):
@@ -14,7 +14,7 @@ def run_command(cmd):
 
 
 def run_generate_visuals():
-    return run_command([sys.executable, "-m", "src.generate_comparison_visuals"])
+    return run_command([sys.executable, "-m", "src.visuals"])
 
 
 def run_recs_smoke_test():
