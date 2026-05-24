@@ -15,4 +15,4 @@ __pycache__/
 Thumbs.db
 
 # Generated training caches
-artifacts/cache/*.pt
+# Note: training cache files are intentionally tracked in git.

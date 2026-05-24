@@ -1,4 +1,4 @@
-import os
+﻿import os
 import re
 import sys
 
@@ -44,9 +44,9 @@ def load_result_images(result_dir: str = RESULTS_DIR):
 
 def sort_images_for_presentation(image_paths):
     preferred = [
+        "preview.png",
         "architecture_comparison.png",
         "optimizer_comparison.png",
-        "best_summary_comparison.png",
         "arch_loss_curves.png",
         "opt_loss_curves.png",
         "architecture_metrics_comparison_table.png",
@@ -64,7 +64,45 @@ def load_content_based_assets():
     return movies_df, ratings_df, sim, id_to_idx
 
 
-def load_trained_model(cache_file=os.path.join("artifacts", "cache", "training_cache.pt")):
+def apply_ui_styles():
+    st.markdown(
+        """
+        <style>
+        div[data-baseweb="select"] > div {
+            min-height: 116px !important;
+            align-items: flex-start !important;
+            padding-top: 10px !important;
+            padding-bottom: 10px !important;
+        }
+        div[data-baseweb="tag"] {
+            max-width: 100% !important;
+            height: auto !important;
+        }
+        div[data-baseweb="tag"] > div {
+            max-width: none !important;
+        }
+        div[data-baseweb="tag"] *,
+        div[data-baseweb="tag"] span {
+            max-width: none !important;
+            overflow: visible !important;
+            text-overflow: clip !important;
+            white-space: normal !important;
+            word-break: break-word !important;
+        }
+        div[data-testid="stMetric"] {
+            padding: 0.6rem 0.8rem;
+            border: 1px solid rgba(250, 250, 250, 0.12);
+            border-radius: 0.6rem;
+            background: rgba(255, 255, 255, 0.02);
+            margin-bottom: 0.55rem;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def load_trained_model(cache_file=os.path.join("artifacts", "models", "sequence_model_ml1m.pt")):
     # Backward compatibility for checkpoints created before `model.py` moved to `src/`.
     sys.modules.setdefault("model", src_model)
     device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -98,10 +136,10 @@ def load_trained_model(cache_file=os.path.join("artifacts", "cache", "training_c
     return None
 
 
-def predict_next_movie_with_model(input_titles, model, movies_df, movie2idx, idx2movie):
+def predict_next_movies_with_model(input_titles, model, movies_df, movie2idx, idx2movie, top_k=5):
     device = "cuda" if torch.cuda.is_available() else "cpu"
     if model is None:
-        return None
+        return []
 
     movie_indices = []
     for title in input_titles:
@@ -113,7 +151,7 @@ def predict_next_movie_with_model(input_titles, model, movies_df, movie2idx, idx
                 movie_indices.append(movie2idx[movie_id])
 
     if not movie_indices:
-        return None
+        return []
 
     seq = torch.tensor([movie_indices], dtype=torch.long).to(device)
     user = torch.tensor([0], dtype=torch.long).to(device)
@@ -129,124 +167,123 @@ def predict_next_movie_with_model(input_titles, model, movies_df, movie2idx, idx
         if idx < len(probs):
             probs[idx] = -float("inf")
 
-    pred_idx = int(probs.argmax())
-    pred_mid = idx2movie.get(pred_idx)
-    if pred_mid is None:
-        return None
+    ranked_indices = probs.argsort()[::-1]
+    recommendations = []
+    seen_titles = set(input_titles)
 
-    match = movies_df[movies_df["movie_id"] == pred_mid]
-    if match.empty:
-        return None
-    return match.iloc[0]["title"]
+    for pred_idx in ranked_indices:
+        pred_mid = idx2movie.get(int(pred_idx))
+        if pred_mid is None:
+            continue
+        match = movies_df[movies_df["movie_id"] == pred_mid]
+        if match.empty:
+            continue
+        title = match.iloc[0]["title"]
+        if title in seen_titles or title in recommendations:
+            continue
+        recommendations.append(title)
+        if len(recommendations) >= int(top_k):
+            break
 
-
-def render_history(history):
-    st.markdown("**Lịch sử hiện tại:**")
-    if history:
-        st.markdown("\n".join([f"- {item}" for item in history]))
-    else:
-        st.markdown("_(Trống)_")
+    return recommendations
 
 
 def render_recommendation_demo(movies_df, movie2idx, idx2movie):
-    st.header("🍿 Demo tương tác")
-    st.caption("Nhập lịch sử xem phim để mô hình sequence hoặc fallback theo genres đưa ra đề xuất.")
-
     if "history" not in st.session_state:
         st.session_state.history = []
+    if "rec_count" not in st.session_state:
+        st.session_state.rec_count = 5
 
-    query = st.text_input("Gõ để tìm phim (VD: Toy Story)")
     all_titles = movies_df["title"].dropna().unique().tolist()
-    if query:
-        q = query.strip().lower()
-        starts = [title for title in all_titles if title.lower().startswith(q)]
-        contains = [title for title in all_titles if q in title.lower() and not title.lower().startswith(q)]
-        suggestions = (starts + contains)[:30]
-    else:
-        suggestions = all_titles[:30]
+    with st.form("recommendation_form", clear_on_submit=False, border=False):
+        st.multiselect(
+            "Select movies",
+            options=all_titles,
+            key="history",
+            placeholder="Search and select movies",
+        )
+        st.slider(
+            "Number of recommendations",
+            min_value=1,
+            max_value=10,
+            step=1,
+            key="rec_count",
+        )
+        predict_clicked = st.form_submit_button("Recommend next movies", use_container_width=True)
 
-    selected_title = st.selectbox("Gợi ý", suggestions)
-
-    col1, col2, col3 = st.columns(3)
-    with col1:
-        add_clicked = st.button("Thêm vào lịch sử", use_container_width=True)
-    with col2:
-        clear_clicked = st.button("Làm mới lịch sử", use_container_width=True)
-    with col3:
-        predict_clicked = st.button("Đề xuất phim tiếp theo", use_container_width=True)
-
-    if add_clicked and selected_title:
-        st.session_state.history.append(selected_title)
-
-    if clear_clicked:
-        st.session_state.history = []
+    selected_history = st.session_state.history
+    rec_count = st.session_state.rec_count
 
     recs_movies, _, sim, id_to_idx = load_content_based_assets()
     trained_model = load_trained_model()
 
     if predict_clicked:
-        if not st.session_state.history:
-            st.warning("Vui lòng thêm ít nhất 1 phim vào lịch sử trước khi dự đoán!")
+        if not selected_history:
+            st.warning("Please add at least one movie to history before predicting.")
         else:
-            predicted_title = None
+            predicted_titles = []
+            result_source = "sequence model"
             if trained_model is not None:
-                predicted_title = predict_next_movie_with_model(
-                    st.session_state.history,
+                predicted_titles = predict_next_movies_with_model(
+                    selected_history,
                     trained_model,
                     movies_df,
                     movie2idx,
                     idx2movie,
+                    top_k=rec_count,
                 )
 
-            if predicted_title:
-                st.success(f"--> ĐỀ XUẤT: {predicted_title}")
-            else:
-                st.info("Dùng fallback content-based theo genres.")
-                last_title = st.session_state.history[-1]
+            if not predicted_titles:
+                result_source = "genre fallback"
+                last_title = selected_history[-1]
                 movie_row = recs_movies[recs_movies["Title"] == last_title]
                 if not movie_row.empty:
-                    recs_df = recs.recommend_similar(int(movie_row.iloc[0]["MovieID"]), recs_movies, sim, id_to_idx, top_n=10)
+                    recs_df = recs.recommend_similar(
+                        int(movie_row.iloc[0]["MovieID"]),
+                        recs_movies,
+                        sim,
+                        id_to_idx,
+                        top_n=rec_count,
+                    )
                     if not recs_df.empty:
-                        st.text(recs_df.to_string(index=False))
+                        predicted_titles = recs_df["Title"].head(rec_count).tolist()
+                    else:
+                        st.warning("No fallback recommendations found for the selected history.")
+                else:
+                    st.warning("No fallback recommendations found for the selected history.")
 
-    render_history(st.session_state.history)
+            if predicted_titles:
+                st.markdown(f"**Recommendations** ({result_source})")
+                st.markdown("\n".join([f"{i + 1}. {title}" for i, title in enumerate(predicted_titles)]))
 
 
 def render_result_assets():
-    st.header("📊 Hình ảnh so sánh")
-    st.caption("All images in `artifacts/ml100k_vs_ml1m` are shown on this page.")
+    st.header("Comparison Images")
 
     images = sort_images_for_presentation(load_result_images())
     if images:
         for image_path in images:
             title = os.path.splitext(os.path.basename(image_path))[0].replace("_", " ").title()
             st.subheader(title)
-            st.image(image_path, use_container_width=True)
+            st.image(image_path, width="stretch")
     else:
         st.info("No images found in the artifacts folder.")
 
 
 def main():
     st.set_page_config(page_title="Movie Recommender Demo", layout="wide")
-    st.title("Movie Recommender — ML-1M Demo + Comparison Assets")
+    apply_ui_styles()
+    st.title("🎬 Movie Recommender")
 
     ratings_df, movies_df, movie2idx, user2idx, idx2movie = load_movies_for_demo()
 
-    left, right = st.columns([1.1, 1])
+    left, right = st.columns([1.7, 0.6])
     with left:
         render_recommendation_demo(movies_df, movie2idx, idx2movie)
     with right:
-        st.header("Thông tin nhanh")
-        st.metric("Số phim", len(movies_df))
-        st.metric("Số user", len(user2idx))
-        st.metric("Số rating", len(ratings_df))
-        st.markdown(
-            """
-            - Demo dùng ML-1M như trong notebook.
-            - Sequence model is loaded when `artifacts/cache/training_cache.pt` exists.
-            - Nếu không, app tự fallback sang content-based theo genres.
-            """
-        )
+        st.metric("🎞 Movies", len(movies_df))
+        st.metric("👥 Users", len(user2idx))
+        st.metric("⭐ Ratings", len(ratings_df))
 
     st.divider()
     render_result_assets()
@@ -254,3 +291,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

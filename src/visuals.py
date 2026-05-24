@@ -1,4 +1,4 @@
-import os
+﻿import os
 import sys
 from pathlib import Path
 
@@ -98,8 +98,8 @@ def grouped_bar(ax, categories, left_vals, right_vals, left_label, right_label, 
 
 
 def main():
-    cache_1m = load_cache(PROJECT_ROOT / "artifacts" / "cache" / "training_cache.pt")
-    cache_100k = load_cache(PROJECT_ROOT / "artifacts" / "cache" / "training_cache_ml100k.pt")
+    cache_1m = load_cache(PROJECT_ROOT / "artifacts" / "models" / "sequence_model_ml1m.pt")
+    cache_100k = load_cache(PROJECT_ROOT / "artifacts" / "models" / "sequence_model_ml100k.pt")
 
     arch_1m = build_arch_df(cache_1m, "ML-1M")
     arch_100k = build_arch_df(cache_100k, "ML-100K")
@@ -147,7 +147,7 @@ def main():
         top1_1m,
         "ML-100K",
         "ML-1M",
-        "Top-1 Accuracy theo kiến trúc",
+        "Top-1 Accuracy by Architecture",
         "Top-1 Accuracy",
     )
     grouped_bar(
@@ -157,10 +157,10 @@ def main():
         hr10_1m,
         "ML-100K",
         "ML-1M",
-        "HR@10 theo kiến trúc",
+        "HR@10 by Architecture",
         "HR@10",
     )
-    fig.suptitle("So sánh theo chủ đề/thể loại - Giai đoạn Train (Architecture)")
+    fig.suptitle("Theme/Genre Comparison - Training Stage (Architecture)")
     fig.tight_layout()
     fig.savefig(OUT_DIR / "architecture_comparison.png", dpi=150)
     plt.close(fig)
@@ -200,7 +200,7 @@ def main():
         top1_opt_1m,
         "ML-100K",
         "ML-1M",
-        "Top-1 Accuracy theo Optimizer/LR",
+        "Top-1 Accuracy by Optimizer/LR",
         "Top-1 Accuracy",
     )
     grouped_bar(
@@ -210,10 +210,10 @@ def main():
         hr10_opt_1m,
         "ML-100K",
         "ML-1M",
-        "HR@10 theo Optimizer/LR",
+        "HR@10 by Optimizer/LR",
         "HR@10",
     )
-    fig.suptitle("So sánh theo chủ đề/thể loại - Giai đoạn Optimize (Optimizer + LR)")
+    fig.suptitle("Theme/Genre Comparison - Optimization Stage (Optimizer + LR)")
     fig.tight_layout()
     fig.savefig(OUT_DIR / "optimizer_comparison.png", dpi=150)
     plt.close(fig)
@@ -227,14 +227,14 @@ def main():
     summary = pd.DataFrame(
         [
             {
-                "Stage": "Sau train (best architecture)",
+                "Stage": "After Training (Best Architecture)",
                 "Top1_100K": best_arch_100k["Top1"],
                 "Top1_1M": best_arch_1m["Top1"],
                 "HR10_100K": best_arch_100k["HR10"],
                 "HR10_1M": best_arch_1m["HR10"],
             },
             {
-                "Stage": "Sau optimize (best optimizer)",
+                "Stage": "After Optimization (Best Optimizer)",
                 "Top1_100K": best_opt_100k["Top1"],
                 "Top1_1M": best_opt_1m["Top1"],
                 "HR10_100K": best_opt_100k["HR10"],
@@ -265,7 +265,7 @@ def main():
         "HR@10 (best vs best)",
         "HR@10",
     )
-    fig.suptitle("So sánh tổng hợp theo chủ đề/thể loại")
+    fig.suptitle("Overall Theme/Genre Comparison")
     fig.tight_layout()
     fig.savefig(OUT_DIR / "best_summary_comparison.png", dpi=150)
     plt.close(fig)
@@ -357,3 +357,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

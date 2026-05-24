@@ -182,11 +182,11 @@ def process_data(ratings_df, max_seq_len=50, max_users=None):
     # Subsample users if dataset is too large
     unique_users = ratings_df['user_id'].unique()
     if max_users is not None and len(unique_users) > max_users:
-        print(f"⚠️  Subsampling from {len(unique_users)} to {max_users} users to avoid OOM...")
+        print(f"Warning: Subsampling from {len(unique_users)} to {max_users} users to avoid OOM...")
         sampled_users = np.random.choice(unique_users, size=max_users, replace=False)
         ratings_df = ratings_df[ratings_df['user_id'].isin(sampled_users)].copy()
         unique_users = ratings_df['user_id'].unique()
-        print(f"✅ After filtering: {len(unique_users)} users, {len(ratings_df)} ratings")
+        print(f"Done filtering: {len(unique_users)} users, {len(ratings_df)} ratings")
     
     # Remap movie IDs to 1..M (0 is reserved for padding)
     unique_movies = ratings_df['movie_id'].unique()
