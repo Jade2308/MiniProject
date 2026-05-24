@@ -13,7 +13,7 @@ import src.recs as recs
 from src.dataset import load_data, process_data
 
 
-RESULTS_DIR = os.path.join("artifacts", "ml100k_vs_ml1m")
+RESULTS_DIR = os.path.join("artifacts", "ml1m")
 
 
 def normalize_title(title: str) -> str:
@@ -44,14 +44,8 @@ def load_result_images(result_dir: str = RESULTS_DIR):
 
 def sort_images_for_presentation(image_paths):
     preferred = [
-        "preview.png",
-        "architecture_comparison.png",
-        "optimizer_comparison.png",
-        "arch_loss_curves.png",
-        "opt_loss_curves.png",
-        "architecture_metrics_comparison_table.png",
-        "optimizer_metrics_comparison_table.png",
-        "best_summary_comparison_table.png",
+        "metrics.png",
+        "loss_curve.png",
     ]
     rank = {name: i for i, name in enumerate(preferred)}
     return sorted(image_paths, key=lambda p: (rank.get(os.path.basename(p), 10_000), os.path.basename(p).lower()))
@@ -114,24 +108,8 @@ def load_trained_model(cache_file=os.path.join("artifacts", "models", "sequence_
     except Exception:
         return None
 
-    results_opt = cache.get("results_opt") if isinstance(cache, dict) else None
-    if results_opt:
-        best_model = None
-        best_score = -1.0
-        for value in results_opt.values():
-            score = value.get("hr10", -1)
-            score = -1 if score is None else score
-            if score > best_score:
-                best_score = score
-                best_model = value.get("model")
-        if best_model is not None:
-            return best_model
-
-    results_arch = cache.get("results_arch") if isinstance(cache, dict) else None
-    if results_arch:
-        for value in results_arch.values():
-            if "model" in value:
-                return value["model"]
+    if isinstance(cache, dict) and cache.get("model") is not None:
+        return cache["model"]
 
     return None
 
@@ -258,7 +236,7 @@ def render_recommendation_demo(movies_df, movie2idx, idx2movie):
 
 
 def render_result_assets():
-    st.header("Comparison Images")
+    st.header("Training Images")
 
     images = sort_images_for_presentation(load_result_images())
     if images:

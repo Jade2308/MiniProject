@@ -33,18 +33,12 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run training notebook (same local flow)
+      - name: Run ML-1M training
         shell: pwsh
         env:
           PYTHONHASHSEED: "42"
         run: |
-          New-Item -ItemType Directory -Path artifacts\ci -Force | Out-Null
-          python -m jupyter nbconvert `
-            --to notebook `
-            --execute "Movie Recommendation System Pipeline.ipynb" `
-            --output "training-run.ipynb" `
-            --output-dir "artifacts\ci" `
-            --ExecutePreprocessor.timeout=-1
+          python -m src.train --force --seed 42
 
       - name: Commit updated model artifacts
         shell: pwsh
@@ -53,7 +47,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           git add artifacts/models/sequence_model_ml1m.pt
-          git add artifacts/models/sequence_model_ml100k.pt
 
           if (git diff --cached --quiet) {
             Write-Host "No model changes to commit."
@@ -62,3 +55,4 @@ jobs:
 
           git commit -m "chore: retrain model artifacts [skip ci]"
           git push
+

@@ -1,20 +1,19 @@
-﻿# 🎬 Movie Recommender DL
+# ?? Movie Recommender DL
 
 Movie Recommender DL predicts the next movie a user is likely to watch from chronological history.
 It includes model training, evaluation, visualization, and a Streamlit demo.
 
 ![Preview](preview.png)
 
-## ✨ Key Features
+## ? Key Features
 
 - Sequence-based next-item recommendation.
-- Architecture comparison: `RNN`, `LSTM`, `GRU`.
-- Optimizer tuning: `SGD` and `Adam` with multiple learning rates.
+- Single ML-1M training configuration (`GRU` + `Adam`).
 - Evaluation metrics: `Top-1 Accuracy` and `HR@10`.
 - Streamlit UI with searchable multi-select history input.
 - Fallback content-based recommendation when sequence inference is unavailable.
 
-## 🧰 Tech Stack
+## ?? Tech Stack
 
 - Python
 - PyTorch
@@ -24,7 +23,7 @@ It includes model training, evaluation, visualization, and a Streamlit demo.
 - Streamlit
 - Jupyter Notebook
 
-## ⚙️ Setup
+## ?? Setup
 
 ### Windows (PowerShell)
 
@@ -44,7 +43,7 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-## ▶️ Run
+## ?? Run
 
 Start the CLI menu:
 
@@ -55,49 +54,50 @@ python main.py
 Run modules directly:
 
 ```bash
+python -m src.train --force --seed 42
 python -m src.visuals
 python -m src.recs
 python -m streamlit run src/streamlit.py
 ```
 
-## 🧪 Training Flow
+## ?? Training Flow
 
-1. Load MovieLens data (`ML-1M` or `ML-100K`).
+1. Load MovieLens data (`ML-1M`).
 2. Sort interactions by timestamp per user.
 3. Build sequence-target training samples.
 4. Train recurrent model with OOM-safe batch fallback.
 5. Evaluate on held-out test interactions.
 6. Save caches, metrics, and visual artifacts.
 
-## 📦 Artifacts
+## ?? Artifacts
 
 - Training cache files:
   - `artifacts/models/sequence_model_ml1m.pt`
-  - `artifacts/models/sequence_model_ml100k.pt`
-- Comparison charts and tables:
-  - `artifacts/ml100k_vs_ml1m/`
+- ML-1M charts and tables:
+  - `artifacts/ml1m/`
 
-## 🧠 Streamlit Demo
+## ?? Streamlit Demo
 
 - Select multiple watched movies from a searchable field.
 - Click once to recommend the next movie.
 - Sequence model is used when cache exists.
 - Genre-similarity fallback is used otherwise.
 
-## 🔁 Reproducibility
+## ?? Reproducibility
 
 Use seed `42` for stable experiment behavior across runs.
 Apply the seed to Python, NumPy, and PyTorch (plus CUDA when available).
 
-## 📓 Notebook
+## ?? Notebook
 
-Use the combined pipeline notebook:
+Use the ML-1M pipeline notebook:
 
 - `Movie Recommendation System Pipeline.ipynb`
 
-## 📝 Notes
+## ?? Notes
 
 - Legacy checkpoint loading is supported with `src.*` imports.
 - Regenerate visuals with `python -m src.visuals` when needed.
 - Cache files are intentionally tracked in git.
+
 
