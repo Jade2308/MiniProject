@@ -12,8 +12,8 @@ concurrency:
 
 jobs:
   train-and-commit:
-    runs-on: windows-latest
-    timeout-minutes: 720
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
 
     steps:
       - name: Checkout
@@ -28,30 +28,30 @@ jobs:
           cache: pip
 
       - name: Install dependencies
-        shell: pwsh
+        shell: bash
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
       - name: Run ML-1M training
-        shell: pwsh
+        shell: bash
         env:
           PYTHONHASHSEED: "42"
         run: |
           python -m src.train --force --seed 42
 
       - name: Commit updated model artifacts
-        shell: pwsh
+        shell: bash
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           git add artifacts/models/sequence_model_ml1m.pt
 
-          if (git diff --cached --quiet) {
-            Write-Host "No model changes to commit."
+          if git diff --cached --quiet; then
+            echo "No model changes to commit."
             exit 0
-          }
+          fi
 
           git commit -m "chore: retrain model artifacts [skip ci]"
           git push

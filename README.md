@@ -1,11 +1,11 @@
-# ?? Movie Recommender DL
+# 🎬 Movie Recommender DL
 
 Movie Recommender DL predicts the next movie a user is likely to watch from chronological history.
 It includes model training, evaluation, visualization, and a Streamlit demo.
 
 ![Preview](preview.png)
 
-## ? Key Features
+## ✨ Key Features
 
 - Sequence-based next-item recommendation.
 - Single ML-1M training configuration (`GRU` + `Adam`).
@@ -13,7 +13,7 @@ It includes model training, evaluation, visualization, and a Streamlit demo.
 - Streamlit UI with searchable multi-select history input.
 - Fallback content-based recommendation when sequence inference is unavailable.
 
-## ?? Tech Stack
+## 🧰 Tech Stack
 
 - Python
 - PyTorch
@@ -23,7 +23,7 @@ It includes model training, evaluation, visualization, and a Streamlit demo.
 - Streamlit
 - Jupyter Notebook
 
-## ?? Setup
+## ⚙️ Setup
 
 ### Windows (PowerShell)
 
@@ -43,7 +43,7 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-## ?? Run
+## ▶️ Run
 
 Start the CLI menu:
 
@@ -60,7 +60,7 @@ python -m src.recs
 python -m streamlit run src/streamlit.py
 ```
 
-## ?? Training Flow
+## 🧠 Training Flow
 
 1. Load MovieLens data (`ML-1M`).
 2. Sort interactions by timestamp per user.
@@ -69,32 +69,32 @@ python -m streamlit run src/streamlit.py
 5. Evaluate on held-out test interactions.
 6. Save caches, metrics, and visual artifacts.
 
-## ?? Artifacts
+## 📦 Artifacts
 
 - Training cache files:
   - `artifacts/models/sequence_model_ml1m.pt`
 - ML-1M charts and tables:
   - `artifacts/ml1m/`
 
-## ?? Streamlit Demo
+## 🖥️ Streamlit Demo
 
 - Select multiple watched movies from a searchable field.
 - Click once to recommend the next movie.
 - Sequence model is used when cache exists.
 - Genre-similarity fallback is used otherwise.
 
-## ?? Reproducibility
+## 🔁 Reproducibility
 
 Use seed `42` for stable experiment behavior across runs.
 Apply the seed to Python, NumPy, and PyTorch (plus CUDA when available).
 
-## ?? Notebook
+## 📓 Notebook
 
 Use the ML-1M pipeline notebook:
 
 - `Movie Recommendation System Pipeline.ipynb`
 
-## ?? Notes
+## 📝 Notes
 
 - Legacy checkpoint loading is supported with `src.*` imports.
 - Regenerate visuals with `python -m src.visuals` when needed.
