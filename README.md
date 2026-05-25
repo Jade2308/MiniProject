@@ -1,47 +1,103 @@
-# Movie Recommendation System - MiniProject
+# 🎬 Movie Recommender DL
 
-## Tổng quan
-Đây là một pipeline hệ thống gợi ý phim tuần tự (sequence recommender) dùng mô hình RNN/LSTM/GRU để dự đoán phim kế tiếp trong lịch sử xem của người dùng. Mục tiêu: so sánh kiến trúc, tinh chỉnh optimizer/LR, và cung cấp demo tương tác.
+Movie Recommender DL predicts the next movie a user is likely to watch from chronological history.
+It includes model training, evaluation, visualization, and a Streamlit demo.
 
-## Yêu cầu
-- Python 3.8+
+![Preview](preview.png)
+
+## ✨ Key Features
+
+- Sequence-based next-item recommendation.
+- Single ML-1M training configuration (`GRU` + `Adam`).
+- Evaluation metrics: `Top-1 Accuracy` and `HR@10`.
+- Streamlit UI with searchable multi-select history input.
+- Fallback content-based recommendation when sequence inference is unavailable.
+
+## 🧰 Tech Stack
+
+- Python
 - PyTorch
-- pandas
-- matplotlib
-- ipywidgets (cho demo notebook)
+- Pandas
+- NumPy
+- Matplotlib
+- Streamlit
+- Jupyter Notebook
 
-Cài nhanh các package (ví dụ):
+## ⚙️ Setup
 
-```bash
-pip install torch pandas matplotlib ipywidgets
+### Windows (PowerShell)
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
 ```
 
-## Cấu trúc project (mô tả các file chính)
-- `dataset.py`: tải và tiền xử lý dữ liệu (split theo thời gian, ánh xạ id -> index), chứa `MovieSequenceDataset` và `collate_fn`.
-- `model.py`: định nghĩa `SequenceRecommender` (embedding + RNN/LSTM/GRU + head dự báo).
-- `train.py`: hàm huấn luyện chính, bao gồm `train_with_oom_fallback` (tự động giảm batch size khi OOM xảy ra) và trả về `train_losses`, `val_losses`.
-- `evaluate.py`: hàm `evaluate_model` để tính chỉ số đánh giá (Top-1, HR@10, ...).
-- `train.py` (file): chứa logic huấn luyện chính (như mô tả trên).
-- `modify_notebook.py`: trợ giúp hoặc script dùng để cập nhật/điều chỉnh notebook (nếu có).
-- `Report_and_Demo.ipynb`: notebook chính để chạy toàn bộ pipeline: load dữ liệu, so sánh kiến trúc, tinh chỉnh optimizer/LR và demo tương tác. Notebook có cơ chế lưu cache huấn luyện (`training_cache.pt`) và khi cache tồn tại sẽ bỏ qua huấn luyện nhưng sẽ "replay" (in) các epoch đã lưu để người dùng vẫn thấy log.
-- `Report_and_Demo copy.ipynb`: bản sao của notebook (backup).
-- `training_cache.pt`: file cache (pickle) lưu kết quả huấn luyện (`results_arch`, `results_opt`) để tránh huấn luyện lại khi chạy toàn bộ notebook.
-- `data/`: thư mục chứa dữ liệu (ví dụ `ml-1m/`).
-
-## Hướng dẫn nhanh
-1. Để huấn luyện thủ công (không dùng notebook):
+### macOS / Linux
 
 ```bash
-python train.py
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
 ```
 
-2. Để chạy toàn bộ pipeline trong notebook:
-- Mở `Report_and_Demo.ipynb` trong Jupyter / JupyterLab.
-- Nếu đã có `training_cache.pt`, notebook sẽ bỏ qua huấn luyện và tự động in lại các epoch đã lưu (replay logs).
+## ▶️ Run
 
-## Ghi chú
-- Nếu muốn luôn huấn luyện lại, xóa file `training_cache.pt` trước khi chạy notebook.
-- Notebook có demo tương tác dùng `ipywidgets` để nhập lịch sử xem (autocomplete) và hiển thị phim gợi ý.
+Start the CLI menu:
 
----
-Nếu bạn muốn, tôi có thể tạo thêm `requirements.txt` hoặc bổ sung hướng dẫn môi trường ảo (venv/conda).
+```bash
+python main.py
+```
+
+Run modules directly:
+
+```bash
+python -m src.train --force --seed 42
+python -m src.visuals
+python -m src.recs
+python -m streamlit run src/streamlit.py
+```
+
+## 🧠 Training Flow
+
+1. Load MovieLens data (`ML-1M`).
+2. Sort interactions by timestamp per user.
+3. Build sequence-target training samples.
+4. Train recurrent model with OOM-safe batch fallback.
+5. Evaluate on held-out test interactions.
+6. Save caches, metrics, and visual artifacts.
+
+## 📦 Artifacts
+
+- Training cache files:
+  - `artifacts/models/sequence_model_ml1m.pt`
+- ML-1M charts and tables:
+  - `artifacts/ml1m/`
+
+## 🖥️ Streamlit Demo
+
+- Select multiple watched movies from a searchable field.
+- Click once to recommend the next movie.
+- Sequence model is used when cache exists.
+- Genre-similarity fallback is used otherwise.
+
+## 🔁 Reproducibility
+
+Use seed `42` for stable experiment behavior across runs.
+Apply the seed to Python, NumPy, and PyTorch (plus CUDA when available).
+
+## 📓 Notebook
+
+Use the ML-1M pipeline notebook:
+
+- `Movie Recommendation System Pipeline.ipynb`
+
+## 📝 Notes
+
+- Legacy checkpoint loading is supported with `src.*` imports.
+- Regenerate visuals with `python -m src.visuals` when needed.
+- Cache files are intentionally tracked in git.
+
+
