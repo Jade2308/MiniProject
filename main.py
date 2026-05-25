@@ -21,7 +21,15 @@ def run_recs_smoke_test():
 
 
 def run_streamlit():
-    return run_command([sys.executable, "-m", "streamlit", "run", str(STREAMLIT_APP)])
+    inline_launcher = (
+        "import asyncio,sys; "
+        "from streamlit.web import cli as stcli; "
+        "policy=getattr(asyncio,'WindowsSelectorEventLoopPolicy',None); "
+        "policy and asyncio.set_event_loop_policy(policy()); "
+        "sys.argv=['streamlit','run',sys.argv[1]]+sys.argv[2:]; "
+        "raise SystemExit(stcli.main())"
+    )
+    return run_command([sys.executable, "-c", inline_launcher, str(STREAMLIT_APP)])
 
 
 def run_all_non_blocking():
